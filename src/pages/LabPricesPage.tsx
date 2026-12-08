@@ -1,29 +1,38 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   Alert,
   Box,
   Button,
+  CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   IconButton,
+  Paper,
+  Snackbar,
   Stack,
-  Switch,
-  Tooltip,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TablePagination,
+  TableRow,
+  TextField,
   Typography,
 } from "@mui/material";
-import { DataGrid, GridToolbar } from "@mui/x-data-grid";
-import type { GridColDef } from "@mui/x-data-grid";
 import AddIcon from "@mui/icons-material/Add";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import CloudDownloadIcon from "@mui/icons-material/CloudDownload";
-import DeleteIcon from "@mui/icons-material/Delete";
-import EditIcon from "@mui/icons-material/Edit";
+import PercentIcon from "@mui/icons-material/Percent";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "../firebase";
 import PriceItemFormDialog from "../components/PriceItemFormDialog";
-import { formatPrice } from "../lib/format";
 import {
+  applyDiscountPercent,
   createPriceItem,
-  deletePriceItem,
   importMainLabPrices,
   subscribeToPriceList,
   updatePriceItem,
@@ -41,6 +50,18 @@ export default function LabPricesPage() {
   const [importing, setImporting] = useState(false);
   const [importMessage, setImportMessage] = useState<string | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
+  const [priceDrafts, setPriceDrafts] = useState<Record<string, string>>({});
+  const [page, setPage] = useState(0);
+  const [rowsPerPage, setRowsPerPage] = useState(100);
+  const [savingIds, setSavingIds] = useState<Set<string>>(new Set());
+  const [toast, setToast] = useState<{
+    message: string;
+    severity: "success" | "error";
+  } | null>(null);
+  const priceInputRefs = useRef<Map<string, HTMLInputElement>>(new Map());
+  const [discountDialogOpen, setDiscountDialogOpen] = useState(false);
+  const [discountPercent, setDiscountPercent] = useState("");
+  const [applyingDiscount, setApplyingDiscount] = useState(false);
 
   useEffect(() => {
     if (!labId) return;
@@ -63,11 +84,6 @@ export default function LabPricesPage() {
     setDialogOpen(true);
   };
 
-  const openEditDialog = (item: PriceItem) => {
-    setEditingItem(item);
-    setDialogOpen(true);
-  };
-
   const handleSubmit = async (input: PriceItemInput) => {
     if (!labId) return;
     if (editingItem) {
@@ -77,15 +93,34 @@ export default function LabPricesPage() {
     }
   };
 
-  const handleToggleHidden = (item: PriceItem) => {
-    if (!labId) return;
-    updatePriceItem(labId, item.id, { hidden: !item.hidden });
+  const handlePriceChange = (item: PriceItem, value: string) => {
+    setPriceDrafts((prev) => ({ ...prev, [item.id]: value }));
   };
 
-  const handleDelete = (item: PriceItem) => {
+  const handlePriceBlur = async (item: PriceItem) => {
     if (!labId) return;
-    if (confirm(`حذف تحليل "${item.name}"؟`)) {
-      deletePriceItem(labId, item.id);
+    const draft = priceDrafts[item.id];
+    if (draft === undefined) return;
+    const num = Number(draft);
+    setPriceDrafts((prev) => {
+      const next = { ...prev };
+      delete next[item.id];
+      return next;
+    });
+    if (Number.isNaN(num) || num === item.price) return;
+    setSavingIds((prev) => new Set(prev).add(item.id));
+    try {
+      await updatePriceItem(labId, item.id, { price: num });
+      setToast({ message: "تم حفظ السعر بنجاح", severity: "success" });
+    } catch (err) {
+      setToast({ message: "حدث خطأ أثناء حفظ السعر", severity: "error" });
+      console.error(err);
+    } finally {
+      setSavingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(item.id);
+        return next;
+      });
     }
   };
 
@@ -112,54 +147,34 @@ export default function LabPricesPage() {
     }
   };
 
-  const columns: GridColDef<PriceItem>[] = [
-    { field: "id_number", headerName: "id", width: 90 },
-    { field: "name", headerName: "اسم التحليل", flex: 1, minWidth: 200 },
-    {
-      field: "price",
-      headerName: "السعر",
-      width: 120,
-      valueFormatter: (value: number) => formatPrice(value),
-    },
-    { field: "container_id", headerName: "container_id", width: 120 },
-    { field: "pack_id", headerName: "pack_id", width: 100 },
-    {
-      field: "hidden",
-      headerName: "مخفي",
-      width: 100,
-      sortable: false,
-      filterable: false,
-      renderCell: (params) => (
-        <Switch
-          checked={params.row.hidden}
-          onChange={() => handleToggleHidden(params.row)}
-        />
-      ),
-    },
-    {
-      field: "actions",
-      headerName: "إجراءات",
-      width: 120,
-      sortable: false,
-      filterable: false,
-      align: "right",
-      headerAlign: "right",
-      renderCell: (params) => (
-        <>
-          <Tooltip title="تعديل">
-            <IconButton onClick={() => openEditDialog(params.row)}>
-              <EditIcon />
-            </IconButton>
-          </Tooltip>
-          <Tooltip title="حذف">
-            <IconButton color="error" onClick={() => handleDelete(params.row)}>
-              <DeleteIcon />
-            </IconButton>
-          </Tooltip>
-        </>
-      ),
-    },
-  ];
+  const handleApplyDiscount = async () => {
+    if (!labId) return;
+    const percent = Number(discountPercent);
+    if (Number.isNaN(percent) || percent <= 0 || percent >= 100) return;
+    setApplyingDiscount(true);
+    try {
+      await applyDiscountPercent(labId, items, percent);
+      setToast({ message: "تم تطبيق الخصم بنجاح", severity: "success" });
+      setDiscountDialogOpen(false);
+      setDiscountPercent("");
+    } catch (err) {
+      setToast({ message: "حدث خطأ أثناء تطبيق الخصم", severity: "error" });
+      console.error(err);
+    } finally {
+      setApplyingDiscount(false);
+    }
+  };
+
+  const sortedItems = [...items].sort((a, b) => a.id_number - b.id_number);
+  const pagedItems = sortedItems.slice(
+    page * rowsPerPage,
+    page * rowsPerPage + rowsPerPage,
+  );
+  const columnCount = 4;
+  const columnSize = Math.ceil(pagedItems.length / columnCount) || 1;
+  const itemColumns = Array.from({ length: columnCount }, (_, i) =>
+    pagedItems.slice(i * columnSize, i * columnSize + columnSize),
+  ).filter((col) => col.length > 0);
 
   return (
     <Box sx={{ p: 3 }}>
@@ -178,6 +193,14 @@ export default function LabPricesPage() {
           sx={{ mr: 1 }}
         >
           استيراد الأسعار الأساسية
+        </Button>
+        <Button
+          variant="outlined"
+          startIcon={<PercentIcon />}
+          onClick={() => setDiscountDialogOpen(true)}
+          sx={{ mr: 1 }}
+        >
+          خصم على كل الأسعار
         </Button>
         <Button
           variant="contained"
@@ -199,21 +222,95 @@ export default function LabPricesPage() {
         </Alert>
       )}
 
-      <Box sx={{ height: "75vh" }}>
-        <DataGrid
-          rows={items}
-          columns={columns}
-          loading={loading}
-          density="compact"
-          showToolbar
-          slots={{ toolbar: GridToolbar }}
-          initialState={{
-            pagination: { paginationModel: { pageSize: 25 } },
-            sorting: { sortModel: [{ field: "id_number", sort: "asc" }] },
-          }}
-          pageSizeOptions={[25, 50, 100]}
-        />
-      </Box>
+      {loading ? (
+        <Box sx={{ display: "flex", justifyContent: "center", p: 4 }}>
+          <CircularProgress />
+        </Box>
+      ) : (
+        <Paper dir="ltr">
+          <Stack direction="row" spacing={2} sx={{ p: 2, alignItems: "flex-start" }}>
+            {itemColumns.map((colItems, colIndex) => (
+              <TableContainer key={colIndex} sx={{ flex: 1 }}>
+                <Table size="small">
+                  <TableHead>
+                    <TableRow>
+                      <TableCell>اسم التحليل</TableCell>
+                      <TableCell>السعر</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {colItems.map((item, index) => (
+                      <TableRow key={item.id} hover>
+                        <TableCell sx={{ color: "primary.main" }}>
+                          {item.name}
+                        </TableCell>
+                        <TableCell>
+                          <Box
+                            sx={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 1,
+                            }}
+                          >
+                            <TextField
+                              type="number"
+                              size="small"
+                              variant="standard"
+                              sx={{ width: 100 }}
+                              disabled={savingIds.has(item.id)}
+                              value={
+                                priceDrafts[item.id] ?? String(item.price)
+                              }
+                              inputRef={(el: HTMLInputElement | null) => {
+                                if (el)
+                                  priceInputRefs.current.set(item.id, el);
+                                else priceInputRefs.current.delete(item.id);
+                              }}
+                              onChange={(e) =>
+                                handlePriceChange(item, e.target.value)
+                              }
+                              onFocus={(e) => e.target.select()}
+                              onBlur={() => handlePriceBlur(item)}
+                              onKeyDown={(e) => {
+                                if (e.key !== "Enter") return;
+                                e.preventDefault();
+                                const next = colItems[index + 1];
+                                (e.target as HTMLInputElement).blur();
+                                if (next) {
+                                  const nextEl = priceInputRefs.current.get(
+                                    next.id,
+                                  );
+                                  nextEl?.focus();
+                                  nextEl?.select();
+                                }
+                              }}
+                            />
+                            {savingIds.has(item.id) && (
+                              <CircularProgress size={16} />
+                            )}
+                          </Box>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            ))}
+          </Stack>
+          <TablePagination
+            component="div"
+            count={sortedItems.length}
+            page={page}
+            onPageChange={(_, newPage) => setPage(newPage)}
+            rowsPerPage={rowsPerPage}
+            onRowsPerPageChange={(e) => {
+              setRowsPerPage(Number(e.target.value));
+              setPage(0);
+            }}
+            rowsPerPageOptions={[25, 50, 100]}
+          />
+        </Paper>
+      )}
 
       <PriceItemFormDialog
         open={dialogOpen}
@@ -221,6 +318,50 @@ export default function LabPricesPage() {
         onClose={() => setDialogOpen(false)}
         onSubmit={handleSubmit}
       />
+
+      <Dialog
+        open={discountDialogOpen}
+        onClose={() => setDiscountDialogOpen(false)}
+      >
+        <DialogTitle>خصم على كل الأسعار</DialogTitle>
+        <DialogContent>
+          <TextField
+            autoFocus
+            label="نسبة الخصم %"
+            type="number"
+            fullWidth
+            sx={{ mt: 1, minWidth: 250 }}
+            value={discountPercent}
+            onChange={(e) => setDiscountPercent(e.target.value)}
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDiscountDialogOpen(false)}>إلغاء</Button>
+          <Button
+            variant="contained"
+            onClick={handleApplyDiscount}
+            disabled={applyingDiscount}
+            startIcon={
+              applyingDiscount ? <CircularProgress size={16} /> : undefined
+            }
+          >
+            تطبيق
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Snackbar
+        open={toast !== null}
+        autoHideDuration={3000}
+        onClose={() => setToast(null)}
+        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
+      >
+        {toast ? (
+          <Alert severity={toast.severity} onClose={() => setToast(null)}>
+            {toast.message}
+          </Alert>
+        ) : undefined}
+      </Snackbar>
     </Box>
   );
 }

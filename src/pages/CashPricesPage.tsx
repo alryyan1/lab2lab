@@ -1,45 +1,27 @@
 import { useEffect, useState } from "react";
-import { Box, Chip, Stack, Typography } from "@mui/material";
-import { DataGrid, GridToolbar } from "@mui/x-data-grid";
-import type { GridColDef } from "@mui/x-data-grid";
+import {
+  Box,
+  CircularProgress,
+  Paper,
+  Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TablePagination,
+  TableRow,
+  Typography,
+} from "@mui/material";
 import { subscribeToCashPriceList } from "../lib/cashPrices";
 import { formatPrice } from "../lib/format";
 import type { MainLabPriceItem } from "../types";
 
-const columns: GridColDef<MainLabPriceItem>[] = [
-  { field: "id_number", headerName: "id", width: 90 },
-  { field: "name", headerName: "اسم التحليل", flex: 1, minWidth: 180 },
-  {
-    field: "main_test_name",
-    headerName: "اسم التحليل الرئيسي",
-    flex: 1,
-    minWidth: 180,
-  },
-  {
-    field: "price",
-    headerName: "السعر",
-    width: 120,
-    valueFormatter: (value: number) => formatPrice(value),
-  },
-  { field: "containerName", headerName: "الوعاء", width: 140 },
-  { field: "packId", headerName: "pack_id", width: 100 },
-  {
-    field: "available",
-    headerName: "الحالة",
-    width: 120,
-    renderCell: (params) => (
-      <Chip
-        size="small"
-        label={params.value ? "متاح" : "غير متاح"}
-        color={params.value ? "success" : "default"}
-      />
-    ),
-  },
-];
-
 export default function CashPricesPage() {
   const [items, setItems] = useState<MainLabPriceItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(0);
+  const [rowsPerPage, setRowsPerPage] = useState(100);
 
   useEffect(() => {
     const unsubscribe = subscribeToCashPriceList((data) => {
@@ -49,6 +31,17 @@ export default function CashPricesPage() {
     return unsubscribe;
   }, []);
 
+  const sortedItems = [...items].sort((a, b) => a.id_number - b.id_number);
+  const pagedItems = sortedItems.slice(
+    page * rowsPerPage,
+    page * rowsPerPage + rowsPerPage,
+  );
+  const columnCount = 4;
+  const columnSize = Math.ceil(pagedItems.length / columnCount) || 1;
+  const itemColumns = Array.from({ length: columnCount }, (_, i) =>
+    pagedItems.slice(i * columnSize, i * columnSize + columnSize),
+  ).filter((col) => col.length > 0);
+
   return (
     <Box sx={{ p: 3 }}>
       <Stack direction="row" sx={{ alignItems: "center", mb: 2 }}>
@@ -57,21 +50,54 @@ export default function CashPricesPage() {
         </Typography>
       </Stack>
 
-      <Box sx={{ height: "75vh" }}>
-        <DataGrid
-          rows={items}
-          columns={columns}
-          loading={loading}
-          density="compact"
-          showToolbar
-          slots={{ toolbar: GridToolbar }}
-          initialState={{
-            pagination: { paginationModel: { pageSize: 25 } },
-            sorting: { sortModel: [{ field: "id_number", sort: "asc" }] },
-          }}
-          pageSizeOptions={[25, 50, 100]}
-        />
-      </Box>
+      {loading ? (
+        <Box sx={{ display: "flex", justifyContent: "center", p: 4 }}>
+          <CircularProgress />
+        </Box>
+      ) : (
+        <Paper dir="ltr">
+          <Stack
+            direction="row"
+            spacing={2}
+            sx={{ p: 2, alignItems: "flex-start" }}
+          >
+            {itemColumns.map((colItems, colIndex) => (
+              <TableContainer key={colIndex} sx={{ flex: 1 }}>
+                <Table size="small">
+                  <TableHead>
+                    <TableRow>
+                      <TableCell>اسم التحليل</TableCell>
+                      <TableCell>السعر</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {colItems.map((item) => (
+                      <TableRow key={item.id} hover>
+                        <TableCell sx={{ color: "primary.main" }}>
+                          {item.name}
+                        </TableCell>
+                        <TableCell>{formatPrice(item.price)}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            ))}
+          </Stack>
+          <TablePagination
+            component="div"
+            count={sortedItems.length}
+            page={page}
+            onPageChange={(_, newPage) => setPage(newPage)}
+            rowsPerPage={rowsPerPage}
+            onRowsPerPageChange={(e) => {
+              setRowsPerPage(Number(e.target.value));
+              setPage(0);
+            }}
+            rowsPerPageOptions={[25, 50, 100]}
+          />
+        </Paper>
+      )}
     </Box>
   );
 }

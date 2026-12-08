@@ -91,6 +91,23 @@ export function deletePriceItem(labId: string, itemId: string) {
   return deleteDoc(doc(priceListCollection(labId), itemId));
 }
 
+export async function applyDiscountPercent(
+  labId: string,
+  items: PriceItem[],
+  percent: number,
+) {
+  const target = priceListCollection(labId);
+  const batchSize = 450;
+  for (let i = 0; i < items.length; i += batchSize) {
+    const batch = writeBatch(db);
+    for (const item of items.slice(i, i + batchSize)) {
+      const newPrice = Math.round(item.price * (1 - percent / 100));
+      batch.update(doc(target, item.id), { price: newPrice });
+    }
+    await batch.commit();
+  }
+}
+
 const mainLabPricesCollection = collection(db, "main-lab-prices");
 
 export async function importMainLabPrices(labId: string) {
