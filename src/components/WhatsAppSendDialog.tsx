@@ -6,10 +6,14 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  IconButton,
   MenuItem,
   Stack,
   TextField,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material";
+import CloseIcon from "@mui/icons-material/Close";
 import {
   sendWhatsAppDocument,
   sendWhatsAppImage,
@@ -53,6 +57,8 @@ export default function WhatsAppSendDialog({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const theme = useTheme();
+  const fullScreen = useMediaQuery(theme.breakpoints.down("sm"));
 
   useEffect(() => {
     if (!patient) return;
@@ -135,8 +141,13 @@ export default function WhatsAppSendDialog({
   })();
 
   return (
-    <Dialog open={!!patient} onClose={onClose} fullWidth maxWidth="sm">
-      <DialogTitle>إرسال واتساب - {patient?.name}</DialogTitle>
+    <Dialog open={!!patient} onClose={onClose} fullWidth maxWidth="sm" fullScreen={fullScreen}>
+      <DialogTitle sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        إرسال واتساب - {patient?.name}
+        <IconButton onClick={onClose} size="small">
+          <CloseIcon fontSize="small" />
+        </IconButton>
+      </DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ mt: 1 }}>
           {error && <Alert severity="error">{error}</Alert>}

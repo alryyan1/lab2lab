@@ -92,7 +92,11 @@ export default function LoginPage() {
             p: 2,
           }}
         >
-          <Paper component="form" onSubmit={handleSubmit} sx={{ p: 4, width: 360 }}>
+          <Paper
+            component="form"
+            onSubmit={handleSubmit}
+            sx={{ p: { xs: 3, sm: 4 }, width: "100%", maxWidth: 360 }}
+          >
             <Stack spacing={2}>
               <Box sx={{ display: "flex", justifyContent: "center" }}>
                 <Box

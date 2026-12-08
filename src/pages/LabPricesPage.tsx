@@ -22,6 +22,8 @@ import {
   TableRow,
   TextField,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
@@ -42,6 +44,9 @@ import type { Lab, PriceItem, PriceItemInput } from "../types";
 export default function LabPricesPage() {
   const { labId } = useParams<{ labId: string }>();
   const navigate = useNavigate();
+  const theme = useTheme();
+  const isTablet = useMediaQuery(theme.breakpoints.up("sm"));
+  const isDesktop = useMediaQuery(theme.breakpoints.up("md"));
   const [lab, setLab] = useState<Lab | null>(null);
   const [items, setItems] = useState<PriceItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -170,27 +175,35 @@ export default function LabPricesPage() {
     page * rowsPerPage,
     page * rowsPerPage + rowsPerPage,
   );
-  const columnCount = 4;
+  const columnCount = isDesktop ? 4 : isTablet ? 2 : 1;
   const columnSize = Math.ceil(pagedItems.length / columnCount) || 1;
   const itemColumns = Array.from({ length: columnCount }, (_, i) =>
     pagedItems.slice(i * columnSize, i * columnSize + columnSize),
   ).filter((col) => col.length > 0);
 
   return (
-    <Box sx={{ p: 3 }}>
+    <Box sx={{ p: { xs: 1.5, sm: 3 } }}>
       <Stack direction="row" sx={{ alignItems: "center", mb: 2 }}>
         <IconButton onClick={() => navigate("/labs")} sx={{ mr: 1 }}>
           <ArrowBackIcon />
         </IconButton>
-        <Typography variant="h5" sx={{ flexGrow: 1, fontWeight: 600 }}>
+        <Typography
+          variant="h5"
+          sx={{ flexGrow: 1, fontWeight: 600, fontSize: { xs: "1.1rem", sm: "1.5rem" } }}
+        >
           أسعار التحاليل {lab ? `- ${lab.name}` : ""}
         </Typography>
+      </Stack>
+      <Stack
+        direction="row"
+        sx={{ mb: 2, flexWrap: "wrap", gap: 1 }}
+      >
         <Button
           variant="outlined"
           startIcon={<CloudDownloadIcon />}
           onClick={handleImportMainLabPrices}
           disabled={importing}
-          sx={{ mr: 1 }}
+          sx={{ flex: { xs: "1 1 100%", sm: "0 0 auto" } }}
         >
           استيراد الأسعار الأساسية
         </Button>
@@ -198,7 +211,7 @@ export default function LabPricesPage() {
           variant="outlined"
           startIcon={<PercentIcon />}
           onClick={() => setDiscountDialogOpen(true)}
-          sx={{ mr: 1 }}
+          sx={{ flex: { xs: "1 1 100%", sm: "0 0 auto" } }}
         >
           خصم على كل الأسعار
         </Button>
@@ -206,6 +219,7 @@ export default function LabPricesPage() {
           variant="contained"
           startIcon={<AddIcon />}
           onClick={openCreateDialog}
+          sx={{ flex: { xs: "1 1 100%", sm: "0 0 auto" } }}
         >
           إضافة تحليل
         </Button>
@@ -228,9 +242,20 @@ export default function LabPricesPage() {
         </Box>
       ) : (
         <Paper dir="ltr">
-          <Stack direction="row" spacing={2} sx={{ p: 2, alignItems: "flex-start" }}>
+          <Stack
+            direction="row"
+            sx={{
+              p: { xs: 1, sm: 2 },
+              alignItems: "flex-start",
+              flexWrap: "wrap",
+              gap: 2,
+            }}
+          >
             {itemColumns.map((colItems, colIndex) => (
-              <TableContainer key={colIndex} sx={{ flex: 1 }}>
+              <TableContainer
+                key={colIndex}
+                sx={{ flex: { xs: "1 1 100%", sm: 1 }, minWidth: 0 }}
+              >
                 <Table size="small">
                   <TableHead>
                     <TableRow>
@@ -330,7 +355,7 @@ export default function LabPricesPage() {
             label="نسبة الخصم %"
             type="number"
             fullWidth
-            sx={{ mt: 1, minWidth: 250 }}
+            sx={{ mt: 1, minWidth: { xs: "auto", sm: 250 } }}
             value={discountPercent}
             onChange={(e) => setDiscountPercent(e.target.value)}
           />

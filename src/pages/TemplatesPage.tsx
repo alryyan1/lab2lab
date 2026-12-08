@@ -2,7 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Box,
   Button,
+  Card,
+  CardContent,
   Chip,
+  Divider,
   IconButton,
   InputAdornment,
   List,
@@ -20,6 +23,8 @@ import {
   TextField,
   Tooltip,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
@@ -40,6 +45,8 @@ import {
 import type { Lab, MessageTemplate, MessageTemplateInput } from "../types";
 
 export default function TemplatesPage() {
+  const theme = useTheme();
+  const isDesktop = useMediaQuery(theme.breakpoints.up("md"));
   const [labs, setLabs] = useState<Lab[]>([]);
   const [labSearch, setLabSearch] = useState("");
   const [selectedLab, setSelectedLab] = useState<Lab | null>(null);
@@ -114,13 +121,20 @@ export default function TemplatesPage() {
   };
 
   return (
-    <Box sx={{ p: 3 }}>
-      <Typography variant="h5" sx={{ fontWeight: 600, mb: 2 }}>
+    <Box sx={{ p: { xs: 1.5, sm: 3 } }}>
+      <Typography
+        variant="h5"
+        sx={{ fontWeight: 600, mb: 2, fontSize: { xs: "1.1rem", sm: "1.5rem" } }}
+      >
         قوالب رسائل SMS / واتساب
       </Typography>
 
-      <Stack direction="row" spacing={2} sx={{ alignItems: "flex-start" }}>
-        <Paper sx={{ width: 300, flexShrink: 0 }}>
+      <Stack
+        direction={{ xs: "column", md: "row" }}
+        spacing={2}
+        sx={{ alignItems: "flex-start" }}
+      >
+        <Paper sx={{ width: { xs: "100%", md: 300 }, flexShrink: 0 }}>
           <Box sx={{ p: 1.5 }}>
             <TextField
               placeholder="بحث عن معمل..."
@@ -139,7 +153,9 @@ export default function TemplatesPage() {
               }}
             />
           </Box>
-          <List sx={{ maxHeight: 560, overflowY: "auto" }} dense>
+          <List
+            sx={{ maxHeight: { xs: 280, md: 560 }, overflowY: "auto" }}
+            dense
             {filteredLabs.map((lab) => (
               <ListItemButton
                 key={lab.id}
@@ -175,7 +191,7 @@ export default function TemplatesPage() {
             <>
               <Stack
                 direction="row"
-                sx={{ alignItems: "center", mb: 2 }}
+                sx={{ alignItems: "center", mb: 2, flexWrap: "wrap", gap: 1 }}
                 spacing={2}
               >
                 <Typography variant="h6" sx={{ flexGrow: 1 }}>
@@ -185,11 +201,88 @@ export default function TemplatesPage() {
                   variant="contained"
                   startIcon={<AddIcon />}
                   onClick={openCreateDialog}
+                  sx={{ flex: { xs: "1 1 100%", sm: "0 0 auto" } }}
                 >
                   إضافة قالب
                 </Button>
               </Stack>
 
+              {!isDesktop ? (
+                <Stack spacing={1.5}>
+                  {templates.map((template) => (
+                    <Card key={template.id} variant="outlined">
+                      <CardContent sx={{ p: 2 }}>
+                        <Stack
+                          direction="row"
+                          sx={{ alignItems: "flex-start", justifyContent: "space-between" }}
+                        >
+                          <Stack direction="row" sx={{ alignItems: "center", gap: 1, minWidth: 0 }}>
+                            <Chip
+                              size="small"
+                              icon={
+                                template.channel === "sms" ? <SmsIcon /> : <WhatsAppIcon />
+                              }
+                              label={template.channel === "sms" ? "SMS" : "واتساب"}
+                              color={template.channel === "sms" ? "default" : "success"}
+                              variant="outlined"
+                            />
+                            <Typography variant="subtitle1" sx={{ fontWeight: 600 }} noWrap>
+                              {template.name}
+                            </Typography>
+                          </Stack>
+                          <Switch
+                            checked={template.active}
+                            onChange={() => handleToggleActive(template)}
+                          />
+                        </Stack>
+
+                        <Typography
+                          variant="body2"
+                          color="text.secondary"
+                          sx={{ mt: 1 }}
+                          noWrap
+                        >
+                          {template.body}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          المتغيرات: {template.variables?.length ?? 0}
+                        </Typography>
+
+                        <Divider sx={{ my: 1.5 }} />
+
+                        <Stack direction="row" sx={{ justifyContent: "flex-end", gap: 0.5 }}>
+                          <Tooltip title="إرسال">
+                            <IconButton
+                              color="primary"
+                              onClick={() => setSendingTemplate(template)}
+                            >
+                              <SendIcon />
+                            </IconButton>
+                          </Tooltip>
+                          <Tooltip title="تعديل">
+                            <IconButton onClick={() => openEditDialog(template)}>
+                              <EditIcon />
+                            </IconButton>
+                          </Tooltip>
+                          <Tooltip title="حذف">
+                            <IconButton
+                              color="error"
+                              onClick={() => handleDelete(template)}
+                            >
+                              <DeleteIcon />
+                            </IconButton>
+                          </Tooltip>
+                        </Stack>
+                      </CardContent>
+                    </Card>
+                  ))}
+                  {!loadingTemplates && templates.length === 0 && (
+                    <Typography color="text.secondary" sx={{ textAlign: "center", p: 4 }}>
+                      لا توجد قوالب لهذا المعمل بعد
+                    </Typography>
+                  )}
+                </Stack>
+              ) : (
               <TableContainer component={Paper}>
                 <Table size="small">
                   <TableHead>
@@ -274,6 +367,7 @@ export default function TemplatesPage() {
                   </TableBody>
                 </Table>
               </TableContainer>
+              )}
             </>
           )}
         </Box>

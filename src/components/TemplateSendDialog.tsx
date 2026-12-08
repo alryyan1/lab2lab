@@ -7,10 +7,14 @@ import {
   DialogContent,
   DialogTitle,
   Divider,
+  IconButton,
   Stack,
   TextField,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material";
+import CloseIcon from "@mui/icons-material/Close";
 import { resolveTemplateBody } from "../lib/templates";
 import { sendSms } from "../lib/sms";
 import { sendWhatsAppTemplate } from "../lib/whatsapp";
@@ -32,6 +36,8 @@ export default function TemplateSendDialog({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const theme = useTheme();
+  const fullScreen = useMediaQuery(theme.breakpoints.down("sm"));
 
   useEffect(() => {
     if (!template || !lab) return;
@@ -88,9 +94,14 @@ export default function TemplateSendDialog({
   };
 
   return (
-    <Dialog open={!!template} onClose={onClose} fullWidth maxWidth="sm">
-      <DialogTitle>
-        إرسال قالب "{template.name}" - {lab.name}
+    <Dialog open={!!template} onClose={onClose} fullWidth maxWidth="sm" fullScreen={fullScreen}>
+      <DialogTitle sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <span>
+          إرسال قالب "{template.name}" - {lab.name}
+        </span>
+        <IconButton onClick={onClose} size="small">
+          <CloseIcon fontSize="small" />
+        </IconButton>
       </DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ mt: 1 }}>

@@ -6,10 +6,14 @@ import {
   DialogContent,
   DialogTitle,
   FormControlLabel,
+  IconButton,
   Stack,
   Switch,
   TextField,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material";
+import CloseIcon from "@mui/icons-material/Close";
 import type { Lab, LabInput } from "../types";
 
 interface LabFormDialogProps {
@@ -39,6 +43,8 @@ export default function LabFormDialog({
 }: LabFormDialogProps) {
   const [form, setForm] = useState<LabInput>(emptyForm);
   const [saving, setSaving] = useState(false);
+  const theme = useTheme();
+  const fullScreen = useMediaQuery(theme.breakpoints.down("sm"));
 
   useEffect(() => {
     if (open) {
@@ -83,8 +89,13 @@ export default function LabFormDialog({
   };
 
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
-      <DialogTitle>{lab ? "تعديل المعمل" : "إضافة معمل جديد"}</DialogTitle>
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" fullScreen={fullScreen}>
+      <DialogTitle sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        {lab ? "تعديل المعمل" : "إضافة معمل جديد"}
+        <IconButton onClick={onClose} size="small">
+          <CloseIcon fontSize="small" />
+        </IconButton>
+      </DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ mt: 1 }}>
           <TextField
@@ -106,7 +117,7 @@ export default function LabFormDialog({
             onChange={handleChange("ownerUserName")}
             fullWidth
           />
-          <Stack direction="row" spacing={2}>
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
             <TextField
               label="الهاتف"
               value={form.phone}
@@ -120,7 +131,7 @@ export default function LabFormDialog({
               fullWidth
             />
           </Stack>
-          <Stack direction="row" spacing={2}>
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
             <TextField
               label="كلمة المرور"
               value={form.password}
@@ -135,7 +146,7 @@ export default function LabFormDialog({
               fullWidth
             />
           </Stack>
-          <Stack direction="row" spacing={2}>
+          <Stack direction="row" spacing={2} sx={{ flexWrap: "wrap" }}>
             <FormControlLabel
               control={
                 <Switch

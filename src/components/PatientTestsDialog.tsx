@@ -3,13 +3,18 @@ import {
   Dialog,
   DialogContent,
   DialogTitle,
+  IconButton,
   Table,
   TableBody,
   TableCell,
+  TableContainer,
   TableHead,
   TableRow,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material";
+import CloseIcon from "@mui/icons-material/Close";
 import { formatPrice } from "../lib/format";
 import { subscribeToLabRequest } from "../lib/patients";
 import type { LabRequestItem, Patient } from "../types";
@@ -24,6 +29,8 @@ export default function PatientTestsDialog({
   onClose,
 }: PatientTestsDialogProps) {
   const [items, setItems] = useState<LabRequestItem[]>([]);
+  const theme = useTheme();
+  const fullScreen = useMediaQuery(theme.breakpoints.down("sm"));
 
   useEffect(() => {
     if (!patient) {
@@ -36,9 +43,15 @@ export default function PatientTestsDialog({
   const total = items.reduce((sum, item) => sum + (item.price ?? 0), 0);
 
   return (
-    <Dialog open={!!patient} onClose={onClose} fullWidth maxWidth="sm">
-      <DialogTitle>التحاليل المطلوبة - {patient?.name}</DialogTitle>
+    <Dialog open={!!patient} onClose={onClose} fullWidth maxWidth="sm" fullScreen={fullScreen}>
+      <DialogTitle sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        التحاليل المطلوبة - {patient?.name}
+        <IconButton onClick={onClose} size="small">
+          <CloseIcon fontSize="small" />
+        </IconButton>
+      </DialogTitle>
       <DialogContent>
+        <TableContainer>
         <Table size="small">
           <TableHead>
             <TableRow>
@@ -64,6 +77,7 @@ export default function PatientTestsDialog({
             )}
           </TableBody>
         </Table>
+        </TableContainer>
         {items.length > 0 && (
           <Typography variant="subtitle2" sx={{ mt: 2, textAlign: "left" }}>
             الإجمالي: {total}

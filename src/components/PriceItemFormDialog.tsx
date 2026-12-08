@@ -6,10 +6,14 @@ import {
   DialogContent,
   DialogTitle,
   FormControlLabel,
+  IconButton,
   Stack,
   Switch,
   TextField,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material";
+import CloseIcon from "@mui/icons-material/Close";
 import type { PriceItem, PriceItemInput } from "../types";
 
 interface PriceItemFormDialogProps {
@@ -36,6 +40,8 @@ export default function PriceItemFormDialog({
 }: PriceItemFormDialogProps) {
   const [form, setForm] = useState<PriceItemInput>(emptyForm);
   const [saving, setSaving] = useState(false);
+  const theme = useTheme();
+  const fullScreen = useMediaQuery(theme.breakpoints.down("sm"));
 
   useEffect(() => {
     if (open) {
@@ -77,8 +83,13 @@ export default function PriceItemFormDialog({
   };
 
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
-      <DialogTitle>{item ? "تعديل تحليل" : "إضافة تحليل جديد"}</DialogTitle>
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" fullScreen={fullScreen}>
+      <DialogTitle sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        {item ? "تعديل تحليل" : "إضافة تحليل جديد"}
+        <IconButton onClick={onClose} size="small">
+          <CloseIcon fontSize="small" />
+        </IconButton>
+      </DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ mt: 1 }}>
           <TextField
@@ -88,7 +99,7 @@ export default function PriceItemFormDialog({
             fullWidth
             autoFocus
           />
-          <Stack direction="row" spacing={2}>
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
             <TextField
               label="رقم التحليل (id)"
               type="number"
@@ -104,7 +115,7 @@ export default function PriceItemFormDialog({
               fullWidth
             />
           </Stack>
-          <Stack direction="row" spacing={2}>
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
             <TextField
               label="container_id"
               type="number"

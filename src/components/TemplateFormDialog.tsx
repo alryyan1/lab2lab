@@ -8,12 +8,16 @@ import {
   DialogContent,
   DialogTitle,
   FormControlLabel,
+  IconButton,
   MenuItem,
   Stack,
   Switch,
   TextField,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material";
+import CloseIcon from "@mui/icons-material/Close";
 import { extractVariables } from "../lib/templates";
 import type {
   MessageTemplate,
@@ -51,6 +55,8 @@ export default function TemplateFormDialog({
 }: TemplateFormDialogProps) {
   const [form, setForm] = useState<MessageTemplateInput>(emptyForm);
   const [saving, setSaving] = useState(false);
+  const theme = useTheme();
+  const fullScreen = useMediaQuery(theme.breakpoints.down("sm"));
 
   useEffect(() => {
     if (open) {
@@ -96,8 +102,13 @@ export default function TemplateFormDialog({
     (form.channel === "sms" || form.whatsappTemplateName.trim().length > 0);
 
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
-      <DialogTitle>{template ? "تعديل قالب" : "إضافة قالب جديد"}</DialogTitle>
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" fullScreen={fullScreen}>
+      <DialogTitle sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        {template ? "تعديل قالب" : "إضافة قالب جديد"}
+        <IconButton onClick={onClose} size="small">
+          <CloseIcon fontSize="small" />
+        </IconButton>
+      </DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ mt: 1 }}>
           <TextField
@@ -131,7 +142,7 @@ export default function TemplateFormDialog({
           />
 
           {form.channel === "whatsapp" && (
-            <Stack direction="row" spacing={2}>
+            <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
               <TextField
                 label="اسم القالب المعتمد على Meta"
                 value={form.whatsappTemplateName}

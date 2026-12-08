@@ -3,9 +3,12 @@ import { useNavigate } from "react-router-dom";
 import {
   Box,
   Button,
+  Card,
+  CardContent,
   Chip,
   Dialog,
   DialogTitle,
+  Divider,
   InputAdornment,
   List,
   ListItemButton,
@@ -22,6 +25,8 @@ import {
   TableRow,
   TextField,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import EditIcon from "@mui/icons-material/Edit";
@@ -47,6 +52,8 @@ interface LabCounts {
 
 export default function LabsPage() {
   const navigate = useNavigate();
+  const theme = useTheme();
+  const isDesktop = useMediaQuery(theme.breakpoints.up("md"));
   const [labs, setLabs] = useState<Lab[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -126,15 +133,22 @@ export default function LabsPage() {
   };
 
   return (
-    <Box sx={{ p: 3 }}>
-      <Stack direction="row" sx={{ alignItems: "center", mb: 2 }}>
-        <Typography variant="h5" sx={{ flexGrow: 1, fontWeight: 600 }}>
+    <Box sx={{ p: { xs: 1.5, sm: 3 } }}>
+      <Stack
+        direction="row"
+        sx={{ alignItems: "center", mb: 2, flexWrap: "wrap", gap: 1 }}
+      >
+        <Typography
+          variant="h5"
+          sx={{ flexGrow: 1, fontWeight: 600, fontSize: { xs: "1.1rem", sm: "1.5rem" } }}
+        >
           المعامل
         </Typography>
         <Button
           variant="contained"
           startIcon={<AddIcon />}
           onClick={openCreateDialog}
+          sx={{ flex: { xs: "1 1 100%", sm: "0 0 auto" } }}
         >
           إضافة معمل
         </Button>
@@ -145,7 +159,8 @@ export default function LabsPage() {
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         size="small"
-        sx={{ mb: 2, width: 360 }}
+        fullWidth
+        sx={{ mb: 2, maxWidth: { sm: 360 } }}
         slotProps={{
           input: {
             startAdornment: (
@@ -157,6 +172,90 @@ export default function LabsPage() {
         }}
       />
 
+      {!isDesktop ? (
+        <Stack spacing={1.5}>
+          {filteredLabs.map((lab) => (
+            <Card
+              key={lab.id}
+              variant="outlined"
+              onClick={() => setActionsLab(lab)}
+              sx={{ cursor: "pointer" }}
+            >
+              <CardContent sx={{ p: 2 }}>
+                <Stack
+                  direction="row"
+                  sx={{ alignItems: "flex-start", justifyContent: "space-between" }}
+                >
+                  <Box sx={{ minWidth: 0 }}>
+                    <Typography variant="subtitle1" sx={{ fontWeight: 600 }} noWrap>
+                      {lab.name}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {formatDate(lab.createdAt)} · ترتيب {lab.order}
+                    </Typography>
+                  </Box>
+                  <Switch
+                    checked={lab.available}
+                    onChange={(e) => {
+                      e.stopPropagation();
+                      handleToggleAvailable(lab);
+                    }}
+                    onClick={(e) => e.stopPropagation()}
+                  />
+                </Stack>
+
+                <Stack
+                  direction="row"
+                  sx={{ mt: 1, flexWrap: "wrap", gap: 1 }}
+                >
+                  <Chip
+                    size="small"
+                    label={lab.isApproved ? "معتمد" : "بانتظار الاعتماد"}
+                    color={lab.isApproved ? "success" : "warning"}
+                  />
+                  {lab.isOnline && (
+                    <Chip size="small" label="متصل الآن" color="info" />
+                  )}
+                </Stack>
+
+                <Divider sx={{ my: 1.5 }} />
+
+                <Stack spacing={0.5}>
+                  {lab.ownerUserName && (
+                    <Typography variant="body2" color="text.secondary">
+                      المالك: {lab.ownerUserName}
+                    </Typography>
+                  )}
+                  {lab.phone && (
+                    <Typography variant="body2" color="text.secondary">
+                      الهاتف: {lab.phone}
+                    </Typography>
+                  )}
+                  {lab.address && (
+                    <Typography variant="body2" color="text.secondary" noWrap>
+                      العنوان: {lab.address}
+                    </Typography>
+                  )}
+                </Stack>
+
+                <Stack direction="row" sx={{ mt: 1.5, gap: 2 }}>
+                  <Typography variant="body2">
+                    التحاليل: {counts[lab.id]?.tests ?? "…"}
+                  </Typography>
+                  <Typography variant="body2">
+                    المرضى: {counts[lab.id]?.patients ?? "…"}
+                  </Typography>
+                </Stack>
+              </CardContent>
+            </Card>
+          ))}
+          {!loading && filteredLabs.length === 0 && (
+            <Typography color="text.secondary" sx={{ textAlign: "center", p: 4 }}>
+              لا توجد معامل مطابقة
+            </Typography>
+          )}
+        </Stack>
+      ) : (
       <TableContainer component={Paper}>
         <Table size="small">
           <TableHead>
@@ -229,6 +328,7 @@ export default function LabsPage() {
           </TableBody>
         </Table>
       </TableContainer>
+      )}
 
       <LabFormDialog
         open={dialogOpen}

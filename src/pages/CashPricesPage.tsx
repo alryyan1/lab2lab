@@ -12,12 +12,17 @@ import {
   TablePagination,
   TableRow,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material";
 import { subscribeToCashPriceList } from "../lib/cashPrices";
 import { formatPrice } from "../lib/format";
 import type { MainLabPriceItem } from "../types";
 
 export default function CashPricesPage() {
+  const theme = useTheme();
+  const isTablet = useMediaQuery(theme.breakpoints.up("sm"));
+  const isDesktop = useMediaQuery(theme.breakpoints.up("md"));
   const [items, setItems] = useState<MainLabPriceItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(0);
@@ -36,16 +41,19 @@ export default function CashPricesPage() {
     page * rowsPerPage,
     page * rowsPerPage + rowsPerPage,
   );
-  const columnCount = 4;
+  const columnCount = isDesktop ? 4 : isTablet ? 2 : 1;
   const columnSize = Math.ceil(pagedItems.length / columnCount) || 1;
   const itemColumns = Array.from({ length: columnCount }, (_, i) =>
     pagedItems.slice(i * columnSize, i * columnSize + columnSize),
   ).filter((col) => col.length > 0);
 
   return (
-    <Box sx={{ p: 3 }}>
+    <Box sx={{ p: { xs: 1.5, sm: 3 } }}>
       <Stack direction="row" sx={{ alignItems: "center", mb: 2 }}>
-        <Typography variant="h5" sx={{ flexGrow: 1, fontWeight: 600 }}>
+        <Typography
+          variant="h5"
+          sx={{ flexGrow: 1, fontWeight: 600, fontSize: { xs: "1.1rem", sm: "1.5rem" } }}
+        >
           الأسعار الأساسية
         </Typography>
       </Stack>
@@ -58,11 +66,18 @@ export default function CashPricesPage() {
         <Paper dir="ltr">
           <Stack
             direction="row"
-            spacing={2}
-            sx={{ p: 2, alignItems: "flex-start" }}
+            sx={{
+              p: { xs: 1, sm: 2 },
+              alignItems: "flex-start",
+              flexWrap: "wrap",
+              gap: 2,
+            }}
           >
             {itemColumns.map((colItems, colIndex) => (
-              <TableContainer key={colIndex} sx={{ flex: 1 }}>
+              <TableContainer
+                key={colIndex}
+                sx={{ flex: { xs: "1 1 100%", sm: 1 }, minWidth: 0 }}
+              >
                 <Table size="small">
                   <TableHead>
                     <TableRow>

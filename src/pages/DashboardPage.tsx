@@ -71,8 +71,11 @@ export default function DashboardPage() {
   }, [labs]);
 
   return (
-    <Box sx={{ p: 3 }}>
-      <Typography variant="h5" sx={{ mb: 3, fontWeight: 600 }}>
+    <Box sx={{ p: { xs: 1.5, sm: 3 } }}>
+      <Typography
+        variant="h5"
+        sx={{ mb: { xs: 2, sm: 3 }, fontWeight: 600, fontSize: { xs: "1.1rem", sm: "1.5rem" } }}
+      >
         لوحة التحكم
       </Typography>
       <Box

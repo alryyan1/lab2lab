@@ -2,7 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   Box,
+  Card,
+  CardContent,
   Chip,
+  Divider,
   IconButton,
   InputAdornment,
   Paper,
@@ -16,6 +19,8 @@ import {
   TextField,
   Tooltip,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf";
@@ -40,6 +45,8 @@ const statusLabels: Record<string, { label: string; color: "default" | "success"
 export default function LabPatientsPage() {
   const { labId } = useParams<{ labId: string }>();
   const navigate = useNavigate();
+  const theme = useTheme();
+  const isDesktop = useMediaQuery(theme.breakpoints.up("md"));
   const [lab, setLab] = useState<Lab | null>(null);
   const [patients, setPatients] = useState<Patient[]>([]);
   const [loading, setLoading] = useState(true);
@@ -76,12 +83,15 @@ export default function LabPatientsPage() {
   }, [patients, search]);
 
   return (
-    <Box sx={{ p: 3 }}>
+    <Box sx={{ p: { xs: 1.5, sm: 3 } }}>
       <Stack direction="row" sx={{ alignItems: "center", mb: 2 }}>
         <IconButton onClick={() => navigate("/labs")} sx={{ mr: 1 }}>
           <ArrowBackIcon />
         </IconButton>
-        <Typography variant="h5" sx={{ flexGrow: 1, fontWeight: 600 }}>
+        <Typography
+          variant="h5"
+          sx={{ flexGrow: 1, fontWeight: 600, fontSize: { xs: "1.1rem", sm: "1.5rem" } }}
+        >
           مرضى {lab ? `- ${lab.name}` : ""}
         </Typography>
       </Stack>
@@ -91,7 +101,8 @@ export default function LabPatientsPage() {
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         size="small"
-        sx={{ mb: 2, width: 360 }}
+        fullWidth
+        sx={{ mb: 2, maxWidth: { sm: 360 } }}
         slotProps={{
           input: {
             startAdornment: (
@@ -103,6 +114,113 @@ export default function LabPatientsPage() {
         }}
       />
 
+      {!isDesktop ? (
+        <Stack spacing={1.5}>
+          {filteredPatients.map((patient) => {
+            const status = statusLabels[patient.status] ?? {
+              label: patient.status || "-",
+              color: "default" as const,
+            };
+            return (
+              <Card
+                key={patient.id}
+                variant="outlined"
+                onClick={() => setSelectedPatient(patient)}
+                sx={{ cursor: "pointer" }}
+              >
+                <CardContent sx={{ p: 2 }}>
+                  <Stack
+                    direction="row"
+                    sx={{ alignItems: "flex-start", justifyContent: "space-between" }}
+                  >
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography variant="subtitle1" sx={{ fontWeight: 600 }} noWrap>
+                        {patient.name}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {formatDate(patient.createdAt)}
+                      </Typography>
+                    </Box>
+                    <Stack direction="row" sx={{ gap: 0.5, flexWrap: "wrap" }}>
+                      <Chip
+                        size="small"
+                        label={patient.sample_delivered ? "عينة مستلمة" : "لم تستلم"}
+                        color={patient.sample_delivered ? "success" : "default"}
+                      />
+                      <Chip size="small" label={status.label} color={status.color} />
+                    </Stack>
+                  </Stack>
+
+                  <Divider sx={{ my: 1.5 }} />
+
+                  <Stack spacing={0.5}>
+                    {patient.phone && (
+                      <Typography variant="body2" color="text.secondary">
+                        الهاتف: {patient.phone}
+                      </Typography>
+                    )}
+                    {patient.barcode && (
+                      <Typography variant="body2" color="text.secondary">
+                        الباركود: {patient.barcode}
+                      </Typography>
+                    )}
+                    {patient.ordered_by_name && (
+                      <Typography variant="body2" color="text.secondary">
+                        طلب بواسطة: {patient.ordered_by_name}
+                      </Typography>
+                    )}
+                  </Stack>
+
+                  <Stack
+                    direction="row"
+                    sx={{ mt: 1.5, justifyContent: "flex-end", gap: 0.5 }}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {patient.pdf_url && (
+                      <Tooltip title="عرض النتيجة">
+                        <IconButton
+                          size="small"
+                          component="a"
+                          href={patient.pdf_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <PictureAsPdfIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                    )}
+                    {patient.phone && (
+                      <Tooltip title="إرسال واتساب">
+                        <IconButton
+                          size="small"
+                          onClick={() => setWhatsAppPatient(patient)}
+                        >
+                          <WhatsAppIcon fontSize="small" sx={{ color: "#25D366" }} />
+                        </IconButton>
+                      </Tooltip>
+                    )}
+                    {patient.phone && (
+                      <Tooltip title="إرسال SMS">
+                        <IconButton
+                          size="small"
+                          onClick={() => setSmsPatient(patient)}
+                        >
+                          <SmsIcon fontSize="small" color="primary" />
+                        </IconButton>
+                      </Tooltip>
+                    )}
+                  </Stack>
+                </CardContent>
+              </Card>
+            );
+          })}
+          {!loading && filteredPatients.length === 0 && (
+            <Typography color="text.secondary" sx={{ textAlign: "center", p: 4 }}>
+              لا يوجد مرضى مطابقون
+            </Typography>
+          )}
+        </Stack>
+      ) : (
       <TableContainer component={Paper}>
         <Table size="small">
           <TableHead>
@@ -196,6 +314,7 @@ export default function LabPatientsPage() {
           </TableBody>
         </Table>
       </TableContainer>
+      )}
 
       <PatientTestsDialog
         patient={selectedPatient}

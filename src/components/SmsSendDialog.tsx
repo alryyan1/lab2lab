@@ -8,9 +8,13 @@ import {
   DialogContent,
   DialogTitle,
   FormControlLabel,
+  IconButton,
   Stack,
   TextField,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material";
+import CloseIcon from "@mui/icons-material/Close";
 import { sendSms } from "../lib/sms";
 import type { Patient } from "../types";
 
@@ -26,6 +30,8 @@ export default function SmsSendDialog({ patient, onClose }: SmsSendDialogProps) 
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const theme = useTheme();
+  const fullScreen = useMediaQuery(theme.breakpoints.down("sm"));
 
   useEffect(() => {
     if (!patient) return;
@@ -51,8 +57,13 @@ export default function SmsSendDialog({ patient, onClose }: SmsSendDialogProps) 
   };
 
   return (
-    <Dialog open={!!patient} onClose={onClose} fullWidth maxWidth="sm">
-      <DialogTitle>إرسال SMS - {patient?.name}</DialogTitle>
+    <Dialog open={!!patient} onClose={onClose} fullWidth maxWidth="sm" fullScreen={fullScreen}>
+      <DialogTitle sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        إرسال SMS - {patient?.name}
+        <IconButton onClick={onClose} size="small">
+          <CloseIcon fontSize="small" />
+        </IconButton>
+      </DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ mt: 1 }}>
           {error && <Alert severity="error">{error}</Alert>}
